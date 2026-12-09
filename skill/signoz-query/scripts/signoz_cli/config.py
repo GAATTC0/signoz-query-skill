@@ -10,10 +10,19 @@ from .paths import SKILL_ROOT
 
 
 class ConfigStore:
-    """将认证信息限定在当前安装副本的 config.json。"""
+    """仅从当前安装副本的 config/config.json 读取和更新认证信息。"""
+
+    EXAMPLE_URL = "https://signoz.example.invalid"
+    EXAMPLE_API_KEY = "replace-with-your-api-key"
 
     def __init__(self, root=SKILL_ROOT):
-        self.path = root / "config.json"
+        self.path = root / "config/config.json"
+
+    @classmethod
+    def example(cls):
+        """返回发布包使用的假配置，不包含本机环境或凭据。"""
+        return {"schemaVersion": 1, "environments": {"example": {
+            "url": cls.EXAMPLE_URL, "apiKey": cls.EXAMPLE_API_KEY}}}
 
     def read(self):
         if not self.path.exists():
@@ -30,8 +39,10 @@ class ConfigStore:
 
     @staticmethod
     def summary(name, entry):
-        return {"name": name, "url": entry.get("url", ""), "hasApiKey": bool(entry.get("apiKey")),
-                "complete": bool(entry.get("url") and entry.get("apiKey"))}
+        has_url = bool(entry.get("url") and entry["url"] != ConfigStore.EXAMPLE_URL)
+        has_key = bool(entry.get("apiKey") and entry["apiKey"] != ConfigStore.EXAMPLE_API_KEY)
+        return {"name": name, "url": entry.get("url", ""), "hasApiKey": has_key,
+                "complete": has_url and has_key}
 
     def list(self):
         return [self.summary(name, entry) for name, entry in self.read()["environments"].items()]
@@ -41,11 +52,16 @@ class ConfigStore:
         if not environments:
             raise CliError("CONFIG_REQUIRED", "请提供环境名称、URL 和 API Key", path=str(self.path))
         if not name:
+            environments = {key: entry for key, entry in environments.items()
+                            if entry != self.example()["environments"]["example"]}
+            if not environments:
+                raise CliError("CONFIG_REQUIRED", "请将示例替换为实际环境的 URL 和 API Key", path=str(self.path))
             if len(environments) != 1:
                 raise CliError("ENVIRONMENT_REQUIRED", "请选择本次查询环境", environments=list(environments))
             name = next(iter(environments))
         entry = environments.get(name, {})
-        missing = [key for key in ("url", "apiKey") if not entry.get(key)]
+        missing = [key for key, example in (("url", self.EXAMPLE_URL), ("apiKey", self.EXAMPLE_API_KEY))
+                   if not entry.get(key) or entry[key] == example]
         if missing:
             raise CliError("CONFIG_REQUIRED", "指定环境缺少配置", environment=name, missing=missing)
         self.validate(entry)

@@ -1,5 +1,6 @@
 # 本地配置与密钥
 config.json
+!skill/signoz-query/config/config.json
 .env
 .env.*
 !.env.example

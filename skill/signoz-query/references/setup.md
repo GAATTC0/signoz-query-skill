@@ -12,6 +12,8 @@
 
 不需要 activate，不全局安装依赖。docs fetch 联网访问 SigNoz 官方文档，不需要业务环境或 API Key。
 
+配置固定读取 <skill-root>/config/config.json，config list、config set、config check 和业务查询共用此文件，不读取根目录的旧 config.json。随包 example 环境是假配置，首次使用时询问实际环境、URL 和 API Key 并保存。
+
 配置命令：
 
 ```text
@@ -26,7 +28,7 @@ config set 的 stdin 内容：
 {"url":"https://signoz.example.com","apiKey":"<用户提供的 Key>"}
 ```
 
-更新时可只提供 URL 或 Key 中的一项，保留指定环境其余值及其他环境。临时凭据文件放在仓库外，使用后删除。config.json 不进入 Git 或发布包，config list 只返回 URL、hasApiKey、complete。
+更新时可只提供 URL 或 Key 中的一项，保留指定环境其余值及其他环境。临时凭据文件放在仓库外，使用后删除。仓库和发布包只保留假配置，真实凭据保存在安装副本的 config/config.json；config list 只返回 URL、hasApiKey、complete。
 
 | 退出码 | 错误码 | 处理 |
 | --- | --- | --- |
@@ -38,4 +40,4 @@ config set 的 stdin 内容：
 | 7 | DOC_NOT_FOUND / HEADING_NOT_FOUND | 调整文档或章节 |
 | 1 | INTERNAL_ERROR | 查看 diagnostics.log 中的堆栈位置 |
 
-更新安装副本时保留 config.json 和 .venv。锁文件变化后重新 doctor，缺依赖时仍需取得安装确认。
+更新安装副本时保留 config/config.json 和 .venv；新路径不存在时，将旧版根目录 config.json 迁移到新路径。锁文件变化后重新 doctor，缺依赖时仍需取得安装确认。

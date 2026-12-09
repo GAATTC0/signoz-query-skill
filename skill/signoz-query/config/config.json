@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "environments": {
+    "example": {
+      "url": "https://signoz.example.invalid",
+      "apiKey": "replace-with-your-api-key"
+    }
+  }
+}

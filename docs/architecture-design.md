@@ -8,7 +8,7 @@
 
 - 一套 Python 源码和依赖声明跨 Windows、Linux、macOS 分发，各执行环境使用本机兼容的 Python。
 - 保留 SKILL.md 主入口，references 按工具拆分，Agent 只读取当前任务需要的说明。
-- 环境 URL 和 API Key 保存到已安装 skill 根目录的 config.json，支持 test、work 等多组环境。
+- 环境 URL 和 API Key 保存到已安装 skill 的 config/config.json，支持 test、work 等多组环境。
 - 缺少配置时向用户索取并保存；多环境无法判断时向用户确认后再查询。
 - Python 缺失、版本不兼容或依赖缺失时，先向用户确认，再安装必要组件。
 - CLI 直接请求 SigNoz；不启动 MCP 进程，不部署 HTTP MCP，不要求修改 hihidata-deploy。
@@ -139,6 +139,7 @@ signoz-query-skill/
 │       ├── metadata/
 │       │   ├── index.json
 │       │   └── tools/                 每个业务命令一份 JSON 定义
+│       ├── config/config.json         默认假配置
 │       ├── references/                每个工具一份使用说明
 │       └── requirements.lock
 ├── tools/
@@ -147,7 +148,7 @@ signoz-query-skill/
 └── dist/                              发布脚本生成
 ```
 
-安装后的 skill 根目录还会按需出现 config.json 和 .venv。这两个目录内容由本机维护，不进入发布包。发布时将根目录 requirements.lock 复制进 skill，保持单一依赖来源。
+Skill 附带 config/config.json 假配置，安装后由本机维护实际环境；.venv 按需创建。发布包始终生成假配置，不复制本机凭据或虚拟环境。发布时将根目录 requirements.lock 复制进 skill，保持单一依赖来源。
 
 代码从 scripts/signoz_cli.py 的真实路径定位 skill 根目录，不依赖当前工作目录。命令模块延迟加载，查询日志时不加载文档检索资源。
 
@@ -163,13 +164,13 @@ signoz-query-skill/
 
 ### 5.1. 配置位置与结构
 
-配置固定放在当前安装副本的 skill 根目录：
+配置只读取当前安装副本的 config/config.json：
 
 ```text
-<installed-skill>/signoz-query/config.json
+<installed-skill>/signoz-query/config/config.json
 ```
 
-示例结构：
+实际配置的结构：
 
 ```json
 {
@@ -187,7 +188,7 @@ signoz-query-skill/
 }
 ```
 
-URL 和 Key 都持久化到该文件。配置文件不使用环境变量引用代替 Key。首版不设置隐式默认环境；环境选择规则见下一节。
+默认文件提供 example 假配置，首次使用时替换或补充实际环境；假配置返回 CONFIG_REQUIRED。URL 和 Key 都持久化到该文件。配置文件不使用环境变量引用代替 Key。首版不设置隐式默认环境；环境选择规则见下一节。
 
 ### 5.2. 缺失配置与更新流程
 
@@ -224,8 +225,8 @@ docs、commands、describe、version、doctor 无需业务环境，不因 test/w
 - Key 仅在配置文件和发往所选 SigNoz 的 SIGNOZ-API-KEY 请求头中使用。
 - config list、普通输出、错误、调试日志和 describe 均不回显 Key。
 - config set 从 stdin 或本机输入文件接收 URL、Key，不将 Key 放进命令行选项。
-- 发布包、版本控制和示例配置中不包含真实配置；.gitignore 排除 config.json、.venv 和临时凭据输入文件。
-- 更新 skill 时保留安装目录的 config.json 和本机 .venv；依赖锁变化后执行检查，缺依赖时重新取得安装确认。
+- 发布包、版本控制和示例配置中不包含真实配置；.gitignore 忽略本地配置、.venv 和临时凭据文件，仅允许提交 skill/signoz-query/config/config.json 假配置；打包从固定模板生成该文件。
+- 更新 skill 时保留安装目录的 config/config.json 和本机 .venv，新路径不存在时迁移旧版根目录配置；依赖锁变化后执行检查，缺依赖时重新取得安装确认。
 
 ## 6. Python 和依赖引导
 
@@ -452,7 +453,7 @@ Python 本身无法启动时没有 CLI 退出码，由 Agent 的运行环境检�
 
 - name、description，明确适用于 SigNoz 日志、普通 Trace、字段、服务和官方文档查询。
 - 根据真实运行环境选择 Python 的规则；缺 Python 或依赖必须先取得用户安装确认。
-- config.json 的位置，缺配置时询问、保存和更新的流程。
+- config/config.json 的固定位置、默认假配置、缺配置时询问和保存更新的流程。
 - 多环境不明确必须询问，已确认环境的沿用规则。
 - 9 个命令的简短索引与对应 reference 路径。
 - 调用绝对入口路径、使用 --env、读取 JSON 错误的约定。
@@ -484,8 +485,8 @@ Agent 读取某个 reference 后无需再次调用 describe 取得同样信息�
 ## 12. 发布、更新与来源记录
 
 - 交付源码与通用 skill ZIP，支持将同一包安装到不同 Agent 认可的 skill 目录。
-- 每个安装副本拥有独立 config.json；不自动同步不同 Agent 目录中的凭据。
-- 安装和更新工具保留现有 config.json 和 .venv，并移除旧版文档数据库、搜索元信息与对应参考。
+- 每个安装副本拥有独立 config/config.json；不自动同步不同 Agent 目录中的凭据。
+- 安装和更新工具保留现有 config/config.json 和 .venv，按需迁移旧版根目录配置，移除退役的文档数据库、搜索元信息与对应参考。
 - 更新不自动安装缺失依赖，仍遵循用户确认流程。
 - 发布包不包含 .venv、缓存、真实 Key、本机绝对路径或 Go MCP 二进制。
 - CLI 版本与元信息版本统一维护在 scripts/signoz_cli/__init__.py，版本命令和打包脚本使用同一来源。
