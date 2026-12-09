@@ -1,4 +1,4 @@
-# SigNoz CLI 与 Skill 架构设计
+# SigNoz Query Skill 架构设计
 
 ## 1. 方案与目标
 
@@ -108,7 +108,7 @@ flowchart TD
 ### 4.2. 源码目录
 
 ```text
-signoz-cli/
+signoz-query-skill/
 ├── docs/
 │   └── architecture-design.md
 ├── pyproject.toml

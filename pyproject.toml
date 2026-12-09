@@ -1,5 +1,5 @@
-[tool.signoz-cli]
-name = "signoz-query-cli"
+[tool.signoz-query-skill]
+name = "signoz-query-skill"
 description = "SigNoz 日志、Trace、字段、服务与在线文档查询工具"
 python = ">=3.11,<3.15"
 distribution = "source-zip"

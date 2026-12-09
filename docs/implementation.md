@@ -1,4 +1,4 @@
-# SigNoz CLI 实施记录
+# SigNoz Query Skill 实施记录
 
 ## 交付范围
 
