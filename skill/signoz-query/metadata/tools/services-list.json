@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "id": "services.list",
+  "mcpTool": "signoz_list_services",
+  "command": [
+    "services",
+    "list"
+  ],
+  "summary": "列出窗口内活跃 Trace 服务",
+  "requiresEnvironment": true,
+  "readOnly": true,
+  "parameters": [
+    {
+      "name": "start",
+      "flag": "--start",
+      "type": "string",
+      "description": "RFC 3339（含时区）、Unix 毫秒或 now-2h；优先于 timeRange",
+      "accepts": [
+        "string",
+        "number"
+      ]
+    },
+    {
+      "name": "end",
+      "flag": "--end",
+      "type": "string",
+      "description": "显式结束时间，需要同时提供 start",
+      "accepts": [
+        "string",
+        "number"
+      ]
+    },
+    {
+      "name": "timeRange",
+      "flag": "--time-range",
+      "type": "string",
+      "description": "相对窗口：s/m/h/d/w，例如 30m；不指定 start 时生效",
+      "default": "6h"
+    },
+    {
+      "name": "limit",
+      "flag": "--limit",
+      "type": "integer",
+      "description": "每页服务数，上限 1000",
+      "default": 50,
+      "minimum": 1,
+      "accepts": [
+        "integer",
+        "string"
+      ]
+    },
+    {
+      "name": "offset",
+      "flag": "--offset",
+      "type": "integer",
+      "description": "本地按 serviceName 稳定排序后跳过的数量",
+      "default": 0,
+      "minimum": 0,
+      "accepts": [
+        "integer",
+        "string"
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "description": "列出活跃服务",
+      "input": {
+        "timeRange": "6h",
+        "limit": 50
+      }
+    }
+  ],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "data",
+      "meta",
+      "notes"
+    ],
+    "properties": {
+      "data": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "description": "后端完整记录，保留数值精度、属性、资源、事件及原始字段",
+          "additionalProperties": true
+        }
+      },
+      "meta": {
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "const": "services.list"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "integer"
+              },
+              "end": {
+                "type": "integer"
+              },
+              "unit": {
+                "const": "ms"
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "unit"
+            ]
+          },
+          "returned": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "hasMore": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "nextOffset": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "possiblyTruncated": {
+            "type": "boolean"
+          },
+          "backend": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      },
+      "notes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "reference": "references/services-list.md",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "start": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "description": "RFC 3339（含时区）、Unix 毫秒或 now-2h；优先于 timeRange"
+      },
+      "end": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "description": "显式结束时间，需要同时提供 start"
+      },
+      "timeRange": {
+        "type": "string",
+        "description": "相对窗口：s/m/h/d/w，例如 30m；不指定 start 时生效",
+        "default": "6h"
+      },
+      "limit": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "description": "每页服务数，上限 1000",
+        "default": 50,
+        "minimum": 1
+      },
+      "offset": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "description": "本地按 serviceName 稳定排序后跳过的数量",
+        "default": 0,
+        "minimum": 0
+      }
+    },
+    "required": []
+  }
+}

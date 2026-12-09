@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "id": "fields.values",
+  "mcpTool": "signoz_get_field_values",
+  "command": [
+    "fields",
+    "values"
+  ],
+  "summary": "发现字段观察值",
+  "requiresEnvironment": true,
+  "readOnly": true,
+  "parameters": [
+    {
+      "name": "signal",
+      "flag": "--signal",
+      "type": "string",
+      "description": "字段信号类型；不是指标值查询",
+      "required": true,
+      "enum": [
+        "logs",
+        "traces",
+        "metrics"
+      ]
+    },
+    {
+      "name": "fieldContext",
+      "flag": "--field-context",
+      "type": "string",
+      "description": "字段上下文；字段属性用 attribute",
+      "enum": [
+        "resource",
+        "attribute",
+        "scope",
+        "log",
+        "span",
+        "metric",
+        "trace",
+        "body"
+      ]
+    },
+    {
+      "name": "metricName",
+      "flag": "--metric-name",
+      "type": "string",
+      "description": "signal=metrics 时限定指标名称"
+    },
+    {
+      "name": "source",
+      "flag": "--source",
+      "type": "string",
+      "description": "字段源，仅用于后端支持的来源，如 metrics 的 meter"
+    },
+    {
+      "name": "searchText",
+      "flag": "--search-text",
+      "type": "string",
+      "description": "按子串匹配字段名或字段值"
+    },
+    {
+      "name": "limit",
+      "flag": "--limit",
+      "type": "integer",
+      "description": "最多字段或观察值数量；省略时由后端决定",
+      "minimum": 1,
+      "accepts": [
+        "integer",
+        "string"
+      ]
+    },
+    {
+      "name": "name",
+      "flag": "--name",
+      "type": "string",
+      "description": "字段名称，如 service.name",
+      "required": true
+    }
+  ],
+  "examples": [
+    {
+      "description": "列出日志服务名",
+      "input": {
+        "signal": "logs",
+        "name": "service.name",
+        "fieldContext": "resource",
+        "limit": 20
+      }
+    }
+  ],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "data",
+      "meta",
+      "notes"
+    ],
+    "properties": {
+      "data": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "complete": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "meta": {
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "const": "fields.values"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "integer"
+              },
+              "end": {
+                "type": "integer"
+              },
+              "unit": {
+                "const": "ms"
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "unit"
+            ]
+          },
+          "returned": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "hasMore": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "nextOffset": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "possiblyTruncated": {
+            "type": "boolean"
+          },
+          "backend": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      },
+      "notes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "reference": "references/fields-values.md",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "signal": {
+        "type": "string",
+        "description": "字段信号类型；不是指标值查询",
+        "enum": [
+          "logs",
+          "traces",
+          "metrics"
+        ]
+      },
+      "fieldContext": {
+        "type": "string",
+        "description": "字段上下文；字段属性用 attribute",
+        "enum": [
+          "resource",
+          "attribute",
+          "scope",
+          "log",
+          "span",
+          "metric",
+          "trace",
+          "body"
+        ]
+      },
+      "metricName": {
+        "type": "string",
+        "description": "signal=metrics 时限定指标名称"
+      },
+      "source": {
+        "type": "string",
+        "description": "字段源，仅用于后端支持的来源，如 metrics 的 meter"
+      },
+      "searchText": {
+        "type": "string",
+        "description": "按子串匹配字段名或字段值"
+      },
+      "limit": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "description": "最多字段或观察值数量；省略时由后端决定",
+        "minimum": 1
+      },
+      "name": {
+        "type": "string",
+        "description": "字段名称，如 service.name"
+      }
+    },
+    "required": [
+      "signal",
+      "name"
+    ]
+  }
+}

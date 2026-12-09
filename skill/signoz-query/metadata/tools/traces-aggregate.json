@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 1,
+  "id": "traces.aggregate",
+  "mcpTool": "signoz_aggregate_traces",
+  "command": [
+    "traces",
+    "aggregate"
+  ],
+  "summary": "聚合 span 计数和时长",
+  "requiresEnvironment": true,
+  "readOnly": true,
+  "parameters": [
+    {
+      "name": "start",
+      "flag": "--start",
+      "type": "string",
+      "description": "RFC 3339（含时区）、Unix 毫秒或 now-2h；优先于 timeRange",
+      "accepts": [
+        "string",
+        "number"
+      ]
+    },
+    {
+      "name": "end",
+      "flag": "--end",
+      "type": "string",
+      "description": "显式结束时间，需要同时提供 start",
+      "accepts": [
+        "string",
+        "number"
+      ]
+    },
+    {
+      "name": "timeRange",
+      "flag": "--time-range",
+      "type": "string",
+      "description": "相对窗口：s/m/h/d/w，例如 30m；不指定 start 时生效",
+      "default": "1h"
+    },
+    {
+      "name": "filter",
+      "flag": "--filter",
+      "type": "string",
+      "description": "Query Builder 筛选表达式"
+    },
+    {
+      "name": "service",
+      "flag": "--service",
+      "type": "string",
+      "description": "精确匹配资源属性 service.name"
+    },
+    {
+      "name": "operation",
+      "flag": "--operation",
+      "type": "string",
+      "description": "精确匹配 span name"
+    },
+    {
+      "name": "error",
+      "flag": "--error",
+      "type": "boolean",
+      "description": "筛选 has_error，支持显式 false"
+    },
+    {
+      "name": "minDuration",
+      "flag": "--min-duration",
+      "type": "string",
+      "description": "最小时长，字符串带单位如 500ms，数值按纳秒",
+      "accepts": [
+        "string",
+        "number"
+      ]
+    },
+    {
+      "name": "maxDuration",
+      "flag": "--max-duration",
+      "type": "string",
+      "description": "最大时长，字符串带单位如 2s，数值按纳秒",
+      "accepts": [
+        "string",
+        "number"
+      ]
+    },
+    {
+      "name": "queryType",
+      "flag": "--query-type",
+      "type": "string",
+      "description": "普通 builder_query；首版 builder_ai_query 返回 UNSUPPORTED_FEATURE",
+      "default": "builder_query",
+      "enum": [
+        "builder_query",
+        "builder_ai_query"
+      ]
+    },
+    {
+      "name": "aggregations",
+      "flag": "--aggregations",
+      "type": "array",
+      "description": "聚合表达式或表达式数组，如 count()、p99(duration_nano)",
+      "required": true,
+      "accepts": [
+        "array",
+        "string"
+      ]
+    },
+    {
+      "name": "groupBy",
+      "flag": "--group-by",
+      "type": "array",
+      "description": "分组字段列表",
+      "accepts": [
+        "array",
+        "string"
+      ]
+    },
+    {
+      "name": "having",
+      "flag": "--having",
+      "type": "string",
+      "description": "聚合后的筛选表达式"
+    },
+    {
+      "name": "functions",
+      "flag": "--functions",
+      "type": "json",
+      "description": "后置函数数组，每项包含 name 和可选 args",
+      "accepts": [
+        "array",
+        "string"
+      ]
+    },
+    {
+      "name": "requestType",
+      "flag": "--request-type",
+      "type": "string",
+      "description": "scalar 为窗口聚合，time_series 为时间序列",
+      "default": "scalar",
+      "enum": [
+        "scalar",
+        "time_series"
+      ]
+    },
+    {
+      "name": "stepInterval",
+      "flag": "--step-interval",
+      "type": "string",
+      "description": "时间序列步长，整数秒或带单位的整秒时长",
+      "accepts": [
+        "string",
+        "number"
+      ]
+    },
+    {
+      "name": "limit",
+      "flag": "--limit",
+      "type": "integer",
+      "description": "最大分组数，上限 10000",
+      "default": 100,
+      "minimum": 1,
+      "accepts": [
+        "integer",
+        "string"
+      ]
+    },
+    {
+      "name": "orderBy",
+      "flag": "--order-by",
+      "type": "string",
+      "description": "聚合表达式或分组键，默认按首个聚合表达式 desc"
+    }
+  ],
+  "examples": [
+    {
+      "description": "统计入口请求及 p99",
+      "input": {
+        "timeRange": "1h",
+        "filter": "isEntryPoint = true OR isRoot = true",
+        "aggregations": [
+          "count()",
+          "p99(duration_nano)"
+        ]
+      }
+    }
+  ],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "data",
+      "meta",
+      "notes"
+    ],
+    "properties": {
+      "data": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "description": "后端完整记录，保留数值精度、属性、资源、事件及原始字段",
+          "additionalProperties": true
+        }
+      },
+      "meta": {
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "const": "traces.aggregate"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "integer"
+              },
+              "end": {
+                "type": "integer"
+              },
+              "unit": {
+                "const": "ms"
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "unit"
+            ]
+          },
+          "returned": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "hasMore": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "nextOffset": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "possiblyTruncated": {
+            "type": "boolean"
+          },
+          "backend": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      },
+      "notes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "reference": "references/traces-aggregate.md",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "start": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "description": "RFC 3339（含时区）、Unix 毫秒或 now-2h；优先于 timeRange"
+      },
+      "end": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "description": "显式结束时间，需要同时提供 start"
+      },
+      "timeRange": {
+        "type": "string",
+        "description": "相对窗口：s/m/h/d/w，例如 30m；不指定 start 时生效",
+        "default": "1h"
+      },
+      "filter": {
+        "type": "string",
+        "description": "Query Builder 筛选表达式"
+      },
+      "service": {
+        "type": "string",
+        "description": "精确匹配资源属性 service.name"
+      },
+      "operation": {
+        "type": "string",
+        "description": "精确匹配 span name"
+      },
+      "error": {
+        "type": "boolean",
+        "description": "筛选 has_error，支持显式 false"
+      },
+      "minDuration": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "description": "最小时长，字符串带单位如 500ms，数值按纳秒"
+      },
+      "maxDuration": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "description": "最大时长，字符串带单位如 2s，数值按纳秒"
+      },
+      "queryType": {
+        "type": "string",
+        "description": "普通 builder_query；首版 builder_ai_query 返回 UNSUPPORTED_FEATURE",
+        "default": "builder_query",
+        "enum": [
+          "builder_query",
+          "builder_ai_query"
+        ]
+      },
+      "aggregations": {
+        "type": [
+          "array",
+          "string"
+        ],
+        "description": "聚合表达式或表达式数组，如 count()、p99(duration_nano)",
+        "items": {
+          "type": "string"
+        }
+      },
+      "groupBy": {
+        "type": [
+          "array",
+          "string"
+        ],
+        "description": "分组字段列表",
+        "items": {
+          "type": "string"
+        }
+      },
+      "having": {
+        "type": "string",
+        "description": "聚合后的筛选表达式"
+      },
+      "functions": {
+        "type": [
+          "array",
+          "string"
+        ],
+        "description": "后置函数数组，每项包含 name 和可选 args",
+        "items": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "requestType": {
+        "type": "string",
+        "description": "scalar 为窗口聚合，time_series 为时间序列",
+        "default": "scalar",
+        "enum": [
+          "scalar",
+          "time_series"
+        ]
+      },
+      "stepInterval": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "description": "时间序列步长，整数秒或带单位的整秒时长"
+      },
+      "limit": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "description": "最大分组数，上限 10000",
+        "default": 100,
+        "minimum": 1
+      },
+      "orderBy": {
+        "type": "string",
+        "description": "聚合表达式或分组键，默认按首个聚合表达式 desc"
+      }
+    },
+    "required": [
+      "aggregations"
+    ]
+  }
+}

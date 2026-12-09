@@ -1,0 +1,47 @@
+[
+  {
+    "id": "docs.fetch",
+    "summary": "联网获取官方文档及章节",
+    "path": "metadata/tools/docs-fetch.json"
+  },
+  {
+    "id": "fields.keys",
+    "summary": "发现字段名称",
+    "path": "metadata/tools/fields-keys.json"
+  },
+  {
+    "id": "fields.values",
+    "summary": "发现字段观察值",
+    "path": "metadata/tools/fields-values.json"
+  },
+  {
+    "id": "logs.aggregate",
+    "summary": "聚合日志计数和趋势",
+    "path": "metadata/tools/logs-aggregate.json"
+  },
+  {
+    "id": "logs.search",
+    "summary": "搜索日志记录",
+    "path": "metadata/tools/logs-search.json"
+  },
+  {
+    "id": "services.list",
+    "summary": "列出窗口内活跃 Trace 服务",
+    "path": "metadata/tools/services-list.json"
+  },
+  {
+    "id": "traces.aggregate",
+    "summary": "聚合 span 计数和时长",
+    "path": "metadata/tools/traces-aggregate.json"
+  },
+  {
+    "id": "traces.get",
+    "summary": "获取单条 Trace 和层级",
+    "path": "metadata/tools/traces-get.json"
+  },
+  {
+    "id": "traces.search",
+    "summary": "搜索 span 或 Trace",
+    "path": "metadata/tools/traces-search.json"
+  }
+]

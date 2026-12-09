@@ -1,0 +1,41 @@
+# 运行环境与配置
+
+先检查本 skill 的 .venv，再检查系统实际可运行的 Python 3.11–3.14。使用完整解释器路径运行 doctor；doctor、commands、describe、version 仅依赖标准库。
+
+需要安装 Python 时先说明版本、安装方式并取得确认。缺第三方依赖时先确认创建本地虚拟环境和安装锁定依赖：
+
+```text
+<python> -m venv <skill-root>/.venv
+<venv-python> -m pip install -r <skill-root>/requirements.lock
+<venv-python> <skill-root>/scripts/signoz_cli.py doctor
+```
+
+不需要 activate，不全局安装依赖。docs fetch 联网访问 SigNoz 官方文档，不需要业务环境或 API Key。
+
+配置命令：
+
+```text
+<python> <entry> config list
+<python> <entry> config set --env work --input -
+<python> <entry> config check --env work
+```
+
+config set 的 stdin 内容：
+
+```json
+{"url":"https://signoz.example.com","apiKey":"<用户提供的 Key>"}
+```
+
+更新时可只提供 URL 或 Key 中的一项，保留指定环境其余值及其他环境。临时凭据文件放在仓库外，使用后删除。config.json 不进入 Git 或发布包，config list 只返回 URL、hasApiKey、complete。
+
+| 退出码 | 错误码 | 处理 |
+| --- | --- | --- |
+| 2 | INVALID_ARGUMENT | 修正输入；参数缺失时询问用户 |
+| 3 | CONFIG_REQUIRED / ENVIRONMENT_REQUIRED / CONFIG_INVALID | 索取配置、确认环境或恢复方式 |
+| 4 | AUTHENTICATION_FAILED / PERMISSION_DENIED | 确认 Key 更新或权限 |
+| 5 | DEPENDENCY_MISSING / RUNTIME_UNSUPPORTED | 先确认安装范围，再安装 |
+| 6 | NETWORK_ERROR / UPSTREAM_ERROR / UNSUPPORTED_FEATURE | 按原因处理，不切换环境 |
+| 7 | DOC_NOT_FOUND / HEADING_NOT_FOUND | 调整文档或章节 |
+| 1 | INTERNAL_ERROR | 查看 diagnostics.log 中的堆栈位置 |
+
+更新安装副本时保留 config.json 和 .venv。锁文件变化后重新 doctor，缺依赖时仍需取得安装确认。

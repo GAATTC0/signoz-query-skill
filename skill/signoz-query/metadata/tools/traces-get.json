@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "traces.get",
+  "mcpTool": "signoz_get_trace_details",
+  "command": [
+    "traces",
+    "get"
+  ],
+  "summary": "获取单条 Trace 和层级",
+  "requiresEnvironment": true,
+  "readOnly": true,
+  "parameters": [
+    {
+      "name": "traceId",
+      "flag": "--trace-id",
+      "type": "string",
+      "description": "32 位十六进制 Trace ID，不需要时间窗口",
+      "required": true
+    },
+    {
+      "name": "includeSpans",
+      "flag": "--include-spans",
+      "type": "boolean",
+      "description": "兼容参数；始终返回最多 1000 个完整 span",
+      "default": true
+    }
+  ],
+  "examples": [
+    {
+      "description": "按已知 ID 获取 Trace",
+      "input": {
+        "traceId": "0123456789abcdef0123456789abcdef"
+      }
+    }
+  ],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "data",
+      "meta",
+      "notes"
+    ],
+    "properties": {
+      "data": {
+        "type": "object",
+        "properties": {
+          "traceId": {
+            "type": "string"
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "后端完整记录，保留数值精度、属性、资源、事件及原始字段",
+              "additionalProperties": true
+            }
+          },
+          "hierarchy": {
+            "type": "object",
+            "properties": {
+              "roots": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "children": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "meta": {
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "const": "traces.get"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "integer"
+              },
+              "end": {
+                "type": "integer"
+              },
+              "unit": {
+                "const": "ms"
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "unit"
+            ]
+          },
+          "returned": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "hasMore": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "nextOffset": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "possiblyTruncated": {
+            "type": "boolean"
+          },
+          "backend": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      },
+      "notes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "reference": "references/traces-get.md",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "traceId": {
+        "type": "string",
+        "description": "32 位十六进制 Trace ID，不需要时间窗口"
+      },
+      "includeSpans": {
+        "type": "boolean",
+        "description": "兼容参数；始终返回最多 1000 个完整 span",
+        "default": true
+      }
+    },
+    "required": [
+      "traceId"
+    ]
+  }
+}

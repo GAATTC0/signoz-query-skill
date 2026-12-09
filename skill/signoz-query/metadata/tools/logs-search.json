@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "id": "logs.search",
+  "mcpTool": "signoz_search_logs",
+  "command": [
+    "logs",
+    "search"
+  ],
+  "summary": "搜索日志记录",
+  "requiresEnvironment": true,
+  "readOnly": true,
+  "parameters": [
+    {
+      "name": "start",
+      "flag": "--start",
+      "type": "string",
+      "description": "RFC 3339（含时区）、Unix 毫秒或 now-2h；优先于 timeRange",
+      "accepts": [
+        "string",
+        "number"
+      ]
+    },
+    {
+      "name": "end",
+      "flag": "--end",
+      "type": "string",
+      "description": "显式结束时间，需要同时提供 start",
+      "accepts": [
+        "string",
+        "number"
+      ]
+    },
+    {
+      "name": "timeRange",
+      "flag": "--time-range",
+      "type": "string",
+      "description": "相对窗口：s/m/h/d/w，例如 30m；不指定 start 时生效",
+      "default": "1h"
+    },
+    {
+      "name": "filter",
+      "flag": "--filter",
+      "type": "string",
+      "description": "Query Builder 筛选表达式"
+    },
+    {
+      "name": "service",
+      "flag": "--service",
+      "type": "string",
+      "description": "精确匹配资源属性 service.name"
+    },
+    {
+      "name": "limit",
+      "flag": "--limit",
+      "type": "integer",
+      "description": "最大返回行数，上限 10000",
+      "default": 20,
+      "minimum": 1,
+      "accepts": [
+        "integer",
+        "string"
+      ]
+    },
+    {
+      "name": "offset",
+      "flag": "--offset",
+      "type": "integer",
+      "description": "跳过行数；续查固定首次 meta.window 的 start/end",
+      "default": 0,
+      "minimum": 0,
+      "accepts": [
+        "integer",
+        "string"
+      ]
+    },
+    {
+      "name": "orderBy",
+      "flag": "--order-by",
+      "type": "string",
+      "description": "排序字段／表达式，可带 asc 或 desc，默认 desc"
+    },
+    {
+      "name": "selectFields",
+      "flag": "--select-fields",
+      "type": "array",
+      "description": "返回字段列表，最多 50 项；可用 resource./attribute./log./span. 指定上下文",
+      "accepts": [
+        "array",
+        "string"
+      ]
+    },
+    {
+      "name": "severity",
+      "flag": "--severity",
+      "type": "string",
+      "description": "严重等级前缀，忽略大小写，例如 WARN 匹配 WARNING"
+    },
+    {
+      "name": "searchText",
+      "flag": "--search-text",
+      "type": "string",
+      "description": "文本匹配；默认仅 body"
+    },
+    {
+      "name": "searchScope",
+      "flag": "--search-scope",
+      "type": "string",
+      "description": "文本搜索范围",
+      "default": "body",
+      "enum": [
+        "body",
+        "attribute",
+        "resource",
+        "all"
+      ]
+    },
+    {
+      "name": "source",
+      "flag": "--source",
+      "type": "string",
+      "description": "audit 查询审计事件；省略查询应用日志",
+      "enum": [
+        "audit"
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "description": "搜索最近半小时错误日志",
+      "input": {
+        "timeRange": "30m",
+        "severity": "ERROR",
+        "limit": 20
+      }
+    }
+  ],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "data",
+      "meta",
+      "notes"
+    ],
+    "properties": {
+      "data": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "description": "后端完整记录，保留数值精度、属性、资源、事件及原始字段",
+          "additionalProperties": true
+        }
+      },
+      "meta": {
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "const": "logs.search"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "integer"
+              },
+              "end": {
+                "type": "integer"
+              },
+              "unit": {
+                "const": "ms"
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "unit"
+            ]
+          },
+          "returned": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "hasMore": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "nextOffset": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "possiblyTruncated": {
+            "type": "boolean"
+          },
+          "backend": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      },
+      "notes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "reference": "references/logs-search.md",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "start": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "description": "RFC 3339（含时区）、Unix 毫秒或 now-2h；优先于 timeRange"
+      },
+      "end": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "description": "显式结束时间，需要同时提供 start"
+      },
+      "timeRange": {
+        "type": "string",
+        "description": "相对窗口：s/m/h/d/w，例如 30m；不指定 start 时生效",
+        "default": "1h"
+      },
+      "filter": {
+        "type": "string",
+        "description": "Query Builder 筛选表达式"
+      },
+      "service": {
+        "type": "string",
+        "description": "精确匹配资源属性 service.name"
+      },
+      "limit": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "description": "最大返回行数，上限 10000",
+        "default": 20,
+        "minimum": 1
+      },
+      "offset": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "description": "跳过行数；续查固定首次 meta.window 的 start/end",
+        "default": 0,
+        "minimum": 0
+      },
+      "orderBy": {
+        "type": "string",
+        "description": "排序字段／表达式，可带 asc 或 desc，默认 desc"
+      },
+      "selectFields": {
+        "type": [
+          "array",
+          "string"
+        ],
+        "description": "返回字段列表，最多 50 项；可用 resource./attribute./log./span. 指定上下文",
+        "items": {
+          "type": "string"
+        }
+      },
+      "severity": {
+        "type": "string",
+        "description": "严重等级前缀，忽略大小写，例如 WARN 匹配 WARNING"
+      },
+      "searchText": {
+        "type": "string",
+        "description": "文本匹配；默认仅 body"
+      },
+      "searchScope": {
+        "type": "string",
+        "description": "文本搜索范围",
+        "default": "body",
+        "enum": [
+          "body",
+          "attribute",
+          "resource",
+          "all"
+        ]
+      },
+      "source": {
+        "type": "string",
+        "description": "audit 查询审计事件；省略查询应用日志",
+        "enum": [
+          "audit"
+        ]
+      }
+    },
+    "required": []
+  }
+}

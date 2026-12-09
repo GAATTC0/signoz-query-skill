@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "id": "docs.fetch",
+  "mcpTool": "signoz_fetch_doc",
+  "command": [
+    "docs",
+    "fetch"
+  ],
+  "summary": "联网获取官方文档及章节",
+  "requiresEnvironment": false,
+  "readOnly": true,
+  "parameters": [
+    {
+      "name": "url",
+      "flag": "--url",
+      "type": "string",
+      "description": "官方文档 URL 或 /docs/ 路径；兼容 .md 地址",
+      "required": true
+    },
+    {
+      "name": "heading",
+      "flag": "--heading",
+      "type": "string",
+      "description": "可选章节 ID 或标题；省略时返回全文"
+    }
+  ],
+  "examples": [
+    {
+      "description": "读取日志 API 文档",
+      "input": {
+        "url": "/docs/logs-management/logs-api/overview/"
+      }
+    }
+  ],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "data",
+      "meta",
+      "notes"
+    ],
+    "properties": {
+      "data": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "heading": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "section_slug": {
+            "type": "string"
+          },
+          "last_fetched_at": {
+            "type": "string"
+          },
+          "available_headings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "文档章节 ID、标题和层级",
+              "additionalProperties": true
+            }
+          },
+          "truncation_reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "meta": {
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "const": "docs.fetch"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "integer"
+              },
+              "end": {
+                "type": "integer"
+              },
+              "unit": {
+                "const": "ms"
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "unit"
+            ]
+          },
+          "returned": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "hasMore": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "nextOffset": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "possiblyTruncated": {
+            "type": "boolean"
+          },
+          "backend": {
+            "type": "object"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "实际获取的官方 Markdown 地址"
+          },
+          "fetchedAt": {
+            "type": "string",
+            "description": "本次抓取时间，UTC RFC 3339"
+          }
+        },
+        "additionalProperties": true
+      },
+      "notes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "reference": "references/docs-fetch.md",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "官方文档 URL 或 /docs/ 路径；兼容 .md 地址"
+      },
+      "heading": {
+        "type": "string",
+        "description": "可选章节 ID 或标题；省略时返回全文"
+      }
+    },
+    "required": [
+      "url"
+    ]
+  }
+}

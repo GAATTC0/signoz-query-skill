@@ -1,0 +1,89 @@
+"""安装副本的多环境配置、摘要和原子更新。"""
+
+import json
+import os
+import tempfile
+from urllib.parse import urlsplit
+
+from .errors import CliError
+from .paths import SKILL_ROOT
+
+
+class ConfigStore:
+    """将认证信息限定在当前安装副本的 config.json。"""
+
+    def __init__(self, root=SKILL_ROOT):
+        self.path = root / "config.json"
+
+    def read(self):
+        if not self.path.exists():
+            return {"schemaVersion": 1, "environments": {}}
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8-sig"))
+            if data.get("schemaVersion") != 1 or not isinstance(data.get("environments"), dict):
+                raise ValueError()
+            if not all(isinstance(v, dict) for v in data["environments"].values()):
+                raise ValueError()
+            return data
+        except (ValueError, AttributeError) as exc:
+            raise CliError("CONFIG_INVALID", "配置文件损坏，请确认恢复方式", path=str(self.path)) from exc
+
+    @staticmethod
+    def summary(name, entry):
+        return {"name": name, "url": entry.get("url", ""), "hasApiKey": bool(entry.get("apiKey")),
+                "complete": bool(entry.get("url") and entry.get("apiKey"))}
+
+    def list(self):
+        return [self.summary(name, entry) for name, entry in self.read()["environments"].items()]
+
+    def select(self, name=None):
+        environments = self.read()["environments"]
+        if not environments:
+            raise CliError("CONFIG_REQUIRED", "请提供环境名称、URL 和 API Key", path=str(self.path))
+        if not name:
+            if len(environments) != 1:
+                raise CliError("ENVIRONMENT_REQUIRED", "请选择本次查询环境", environments=list(environments))
+            name = next(iter(environments))
+        entry = environments.get(name, {})
+        missing = [key for key in ("url", "apiKey") if not entry.get(key)]
+        if missing:
+            raise CliError("CONFIG_REQUIRED", "指定环境缺少配置", environment=name, missing=missing)
+        self.validate(entry)
+        return name, entry
+
+    @staticmethod
+    def validate(entry):
+        address = entry.get("url")
+        if not isinstance(address, str):
+            raise CliError("INVALID_ARGUMENT", "url 需要 http(s) 地址字符串")
+        try:
+            url = urlsplit(address)
+        except ValueError as exc:
+            raise CliError("INVALID_ARGUMENT", "URL 地址格式不正确") from exc
+        if url.scheme not in ("https", "http") or not url.netloc or url.username or url.password or url.query or url.fragment:
+            raise CliError("INVALID_ARGUMENT", "URL 需要 http(s) 地址，可带路径前缀，不能含凭据、查询参数或片段")
+        if not isinstance(entry.get("apiKey"), str) or not entry["apiKey"].strip():
+            raise CliError("INVALID_ARGUMENT", "apiKey 需要非空字符串")
+
+    def update(self, name, patch):
+        if not name or not isinstance(patch, dict) or not patch or set(patch) - {"url", "apiKey"}:
+            raise CliError("INVALID_ARGUMENT", "配置输入只能包含 url、apiKey，且需要环境名称")
+        data = self.read()
+        entry = {**data["environments"].get(name, {}), **patch}
+        self.validate(entry)
+        entry["url"] = entry["url"].rstrip("/")
+        data["environments"][name] = entry
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=self.path.parent,
+                                             prefix=".config-", suffix=".tmp", delete=False) as stream:
+                temporary = stream.name
+                json.dump(data, stream, ensure_ascii=False, indent=2)
+                stream.write("\n")
+            os.chmod(temporary, 0o600)
+            os.replace(temporary, self.path)
+        finally:
+            if temporary and os.path.exists(temporary):
+                os.unlink(temporary)
+        return self.summary(name, entry)

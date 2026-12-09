@@ -1,0 +1,14 @@
+# 直接依赖：命令行解析与 HTTP 请求。
+click==8.1.8
+httpx==0.28.1
+
+# Click 的 Windows 终端依赖；其他系统不安装。
+colorama==0.4.6; sys_platform == "win32"
+
+# httpx 的完整间接依赖，锁定版本以保持安装一致。
+anyio==4.16.0
+certifi==2026.11.20
+h11==0.16.0
+httpcore==1.0.9
+idna==3.21
+typing_extensions==4.16.0

@@ -2,7 +2,7 @@
 
 ## 1. 方案与目标
 
-采用 Agent → Skill 内的 Python CLI → SigNoz HTTP API 的调用方式，将当前保留的 10 个 MCP 工具迁移为命令行能力。
+采用 Agent → Skill 内的 Python CLI → SigNoz HTTP API 的调用方式，将 8 个 SigNoz 查询工具和官方文档获取迁移为 9 个命令。官方文档搜索由 Agent 的网页搜索完成。
 
 核心决策：
 
@@ -13,7 +13,7 @@
 - Python 缺失、版本不兼容或依赖缺失时，先向用户确认，再安装必要组件。
 - CLI 直接请求 SigNoz；不启动 MCP 进程，不部署 HTTP MCP，不要求修改 hihidata-deploy。
 
-初始目标后端为用户现有的 SigNoz v0.131.0。功能边界以当前选定的 10 个工具为准；接口与参数兼容性作为实现验收内容。
+初始目标后端为用户现有的 SigNoz v0.131.0。功能边界以当前选定的 9 个命令为准；接口与参数兼容性作为实现验收内容。
 
 本文是后续实现契约。命令、路径和 JSON 示例描述计划交付的行为。
 
@@ -31,8 +31,7 @@
 | signoz_get_field_keys | fields keys | 发现查询字段 |
 | signoz_get_field_values | fields values | 发现字段值 |
 | signoz_list_services | services list | 查询时间窗口内活跃的 Trace 服务 |
-| signoz_search_docs | docs search | 检索随包发布的官方文档快照 |
-| signoz_fetch_doc | docs fetch | 获取快照中的文档正文或指定章节 |
+| signoz_fetch_doc | docs fetch | 联网获取官方 Markdown 正文或指定章节 |
 
 不增加指标查询、异常管理、告警、仪表板或任意 API 透传命令。字段工具原有的 signal 等参数保留，以免仅因 CLI 化改变工具语义；基础工作流优先使用 logs、traces。
 
@@ -40,14 +39,14 @@
 
 | 命令 | 行为 |
 | --- | --- |
-| commands | 返回 10 个业务命令的 ID、名称和一句话用途 |
+| commands | 返回 9 个业务命令的 ID、名称和一句话用途 |
 | describe <command-id> | 查看单个命令的参数、输入输出和示例 |
 | describe <command-id> --json | 返回单个命令的结构化元信息 |
 | config list | 列出环境名、URL 和配置完整状态，不输出 Key |
 | config set --env <name> --input - | 从标准输入接收 URL、Key，创建或更新环境 |
 | config check --env <name> | 检查选定环境的配置与实际 API 访问 |
-| doctor | 检查 Python、运行依赖和数据资源，不自动安装 |
-| version | 返回 CLI 版本、元信息版本和 MCP 参考提交 |
+| doctor | 检查 Python 和运行依赖，不自动安装 |
+| version | 返回 CLI 版本和元信息版本 |
 
 配置命令仅操作本机文件。业务命令仅执行查询。CLI 不内置交互式环境选择或安装向导，避免 Agent 调用时阻塞在终端提示上。
 
@@ -71,7 +70,7 @@ flowchart TD
     K --> L[参数归一化与命令分发]
     L --> M[HTTP 客户端与查询构造]
     M --> N[SigNoz HTTP API]
-    L --> O[文档快照与 SQLite FTS5]
+    L --> O[官方 Markdown HTTP 获取]
     N --> P[JSON 结果与退出码]
     O --> P
     P --> Q[Agent 分析并回答]
@@ -85,7 +84,7 @@ flowchart TD
 | CLI | 解析参数、选择显式环境、执行查询、管理本地配置、输出稳定结果 |
 | 查询模块 | 时间换算、过滤表达式组合、Query Builder v5 请求构造 |
 | HTTP 客户端 | URL 拼接、认证、超时、状态码和响应处理 |
-| 文档模块 | 查询发布包中的文档快照，提取正文和章节 |
+| 文档模块 | 联网获取官方 Markdown，提取正文和章节 |
 
 缺少环境或依赖时，CLI 返回可识别的状态；提问发生在 Agent 对话中。用户拒绝安装时停止依赖该组件的后续操作，不自动切换到 MCP 或别的后端。
 
@@ -99,7 +98,7 @@ flowchart TD
 | CLI 框架 | Click，提供命令组、选项和帮助 |
 | HTTP | httpx，同步请求；共享认证、超时和响应处理 |
 | 配置、schema、结果序列化 | 标准库 json |
-| 文档全文检索 | 标准库 sqlite3 + FTS5 |
+| 文档获取 | httpx 获取官方 Markdown，Agent 使用网页搜索定位页面 |
 | 路径与时间 | pathlib、datetime、zoneinfo 等标准库 |
 | 用户运行方式 | Python 执行 skill 内 scripts/signoz_cli.py |
 | 依赖锁定 | requirements.lock，发布时固定经过验证的版本 |
@@ -110,7 +109,8 @@ flowchart TD
 
 ```text
 signoz-cli/
-├── architecture-design.md
+├── docs/
+│   └── architecture-design.md
 ├── pyproject.toml
 ├── requirements.lock
 ├── skill/
@@ -140,13 +140,9 @@ signoz-cli/
 │       │   ├── index.json
 │       │   └── tools/                 每个业务命令一份 JSON 定义
 │       ├── references/                每个工具一份使用说明
-│       ├── requirements.lock
-│       └── data/
-│           ├── docs.sqlite3
-│           └── source-manifest.json
+│       └── requirements.lock
 ├── tools/
 │   ├── generate_references.py
-│   ├── build_docs_snapshot.py
 │   └── package_skill.py
 └── dist/                              发布脚本生成
 ```
@@ -157,7 +153,7 @@ signoz-cli/
 
 ### 4.3. 跨平台交付
 
-分发一个包含纯 Python 源码、元信息、参考文档和文档数据库的 ZIP 包。Windows、Linux、macOS 共用同一份包，不包含按平台选择的原生可执行文件。
+分发一个包含纯 Python 源码、元信息和参考文档的 ZIP 包。Windows、Linux、macOS 共用同一份包，不包含按平台选择的原生可执行文件。
 
 各平台使用本机 Python 和安装到本机的依赖；依赖安装器按平台选择所需依赖包。虚拟环境不随 ZIP 分发，也不跨平台复制。
 
@@ -253,7 +249,7 @@ SKILL.md 必须明确以下执行规则：
 
 虚拟环境解释器：Windows 为 .venv/Scripts/python.exe，Linux/macOS 为 .venv/bin/python。直接使用该解释器，无需 activate，也无需全局 pip install。
 
-doctor 使用标准库执行基础检查，不能因为顶层导入缺失依赖而自身无法报告缺少什么。文档命令另外检查 SQLite FTS5；如果缺失，说明需要的兼容 Python，向用户确认处理，不影响依赖齐全的日志和 Trace 查询。
+doctor 使用标准库执行基础检查，不能因为顶层导入缺失依赖而自身无法报告缺少什么。文档获取使用同一套 httpx 依赖，无需数据库或 FTS5。
 
 运行中发现 ImportError 时返回依赖缺失信息，由 Agent 发起上述流程。CLI 永远不自行下载 Python、安装依赖或修改 PATH。
 
@@ -341,7 +337,7 @@ references 由元信息生成参数表和示例，维护的调查指引从独立
 | pkg/timeutil 与相关参数解析 | 时间窗口、单位和明确起止时间 |
 | internal/client/client.go | 路由、请求方法、认证、错误处理 |
 | internal/handler/tools/results.go 等 | 结果、分页、截断、必要提示 |
-| internal/docs | 文档归一化、章节选择和快照语义 |
+| internal/docs | 文档 URL 归一化和章节选择 |
 
 Python 版本迁移的是行为和请求契约，不直接导入 Go 包。原 MCP 仓库保持现有代码，不为 CLI 抽取 Go 共享层，也不要求用户运行 Go 导出器。
 
@@ -355,7 +351,7 @@ Python 版本迁移的是行为和请求契约，不直接导入 Go 包。原 MC
 | fields keys | GET /api/v1/fields/keys |
 | fields values | GET /api/v1/fields/values |
 | services list | POST /api/v2/services |
-| docs search / docs fetch | 本地文档快照，不访问业务环境 |
+| docs fetch | GET https://signoz.io/docs/<page>.md，不访问业务环境 |
 
 字段工具原有 AI 分支等能力在迁移清单中逐项标记；v0.131.0 不支持的特性返回明确的不支持信息，不要求升级才能使用基础日志、普通 Trace 查询。
 
@@ -438,17 +434,15 @@ Python 本身无法启动时没有 CLI 退出码，由 Agent 的运行环境检�
 
 ## 10. 文档命令实现
 
-Go MCP 使用压缩的 Go corpus 和 Bleve 索引，Python 不能直接复用其运行时数据结构。Python CLI 使用独立构建的文档快照：
+文档按需联网获取，发布包不包含文档正文或全文索引：
 
-1. 发布工具读取官方文档 manifest / sitemap，获取页面 Markdown。
-2. 归一化 URL、标题、章节、正文和抓取时间。
-3. 构建只读 SQLite FTS5 数据库，随 skill 发布。
-4. docs search 使用数据库全文检索，返回标题、URL、简短片段和 section。
-5. docs fetch 从同一快照读取完整 Markdown 或指定章节，返回可用章节与截断状态。
+1. Agent 使用网页搜索定位 signoz.io/docs/ 官方页面；使用内置浏览器时打开 Bing 搜索结果页。
+2. docs fetch 将官方 URL 或 /docs/ 路径归一化为页面地址，请求对应 .md Markdown。
+3. 返回全文或指定章节，同时返回可用章节、实际来源 sourceUrl 和抓取时间 fetchedAt。
+4. 文档获取不读取 SigNoz 业务配置，不发送 API Key，不保存本地快照。
+5. 网络失败、页面不存在、站点异常分别返回 NETWORK_ERROR、DOC_NOT_FOUND、UPSTREAM_ERROR。
 
-初版不运行后台定时刷新。快照通过新版本 skill 更新，source-manifest.json 记录来源、快照时间和构建版本。docs 命令返回快照时间，Agent 可据此区分文档版本与目标 SigNoz 版本。
-
-SQLite FTS5 与 Bleve 排序算法不同，验收采用相关页面可发现、URL 可获取和章节提取正确，不要求搜索分值或顺序逐项相同。
+联网文档来源与查询方式由命令实现和使用指引维护。官方文档持续更新，Agent 结合目标 SigNoz 版本判断功能适用性。
 
 ## 11. Skill 入口与按需阅读
 
@@ -460,7 +454,7 @@ SQLite FTS5 与 Bleve 排序算法不同，验收采用相关页面可发现、U
 - 根据真实运行环境选择 Python 的规则；缺 Python 或依赖必须先取得用户安装确认。
 - config.json 的位置，缺配置时询问、保存和更新的流程。
 - 多环境不明确必须询问，已确认环境的沿用规则。
-- 10 个工具的简短索引与对应 reference 路径。
+- 9 个命令的简短索引与对应 reference 路径。
 - 调用绝对入口路径、使用 --env、读取 JSON 错误的约定。
 - 简短的字段发现 → 查询 → 按需关联 Trace 的调查流程。
 
@@ -478,13 +472,12 @@ references/
 ├── fields-keys.md
 ├── fields-values.md
 ├── services-list.md
-├── docs-search.md
 ├── docs-fetch.md
 ├── query-syntax.md
 └── setup.md
 ```
 
-前 10 个文件分别对应 10 个工具。每份说明包含用途、参数、默认值、单位、调用示例、分页和结果要点。query-syntax.md 仅在复杂过滤或聚合时读取；setup.md 仅在解释器、依赖或配置需要处理时读取。
+前 9 个文件分别对应 9 个命令。每份说明包含用途、参数、默认值、单位、调用示例、分页和结果要点。query-syntax.md 仅在复杂过滤或聚合时读取；setup.md 仅在解释器、依赖或配置需要处理时读取。
 
 Agent 读取某个 reference 后无需再次调用 describe 取得同样信息。describe 是命令自发现与缺少文档时的补充入口，避免一次查询重复读取两套相同说明。
 
@@ -492,10 +485,11 @@ Agent 读取某个 reference 后无需再次调用 describe 取得同样信息�
 
 - 交付源码与通用 skill ZIP，支持将同一包安装到不同 Agent 认可的 skill 目录。
 - 每个安装副本拥有独立 config.json；不自动同步不同 Agent 目录中的凭据。
-- 安装和更新工具保留现有 config.json，不覆盖用户已保存的环境。
+- 安装和更新工具保留现有 config.json 和 .venv，并移除旧版文档数据库、搜索元信息与对应参考。
 - 更新不自动安装缺失依赖，仍遵循用户确认流程。
 - 发布包不包含 .venv、缓存、真实 Key、本机绝对路径或 Go MCP 二进制。
-- source-manifest.json 记录参考 MCP 提交、迁移工具列表、文档快照来源和版本。
+- CLI 版本与元信息版本统一维护在 scripts/signoz_cli/__init__.py，版本命令和打包脚本使用同一来源。
+- LICENSE 保留参考仓库、提交、作者、许可和改写说明。
 - 迁移源码与文档内容时保留各自适用的许可证及来源说明。
 
 ## 13. 实施阶段与验收
@@ -505,7 +499,7 @@ Agent 读取某个 reference 后无需再次调用 describe 取得同样信息�
 | 第一阶段 | Python 工程、元信息、入口、JSON 输出、配置存储 | commands / describe 可用，配置支持多环境并保护 Key 输出 |
 | 第二阶段 | SKILL.md、setup 引导、按需文档生成 | 缺运行时和依赖先询问，多环境不明确先询问 |
 | 第三阶段 | 8 个 SigNoz 业务查询命令 | 请求方法、路径、时间单位和查询语义与参考实现一致 |
-| 第四阶段 | 文档快照与 2 个文档命令 | 无业务认证也可搜索、获取文档及章节 |
+| 第四阶段 | 联网文档获取与 Agent 搜索指引 | 无业务认证也可获取文档及章节 |
 | 第五阶段 | 发布打包与实际环境验收 | 同一包在目标系统运行，v0.131.0 的日常查询通过 |
 
 具体验收场景：
@@ -520,7 +514,7 @@ Agent 读取某个 reference 后无需再次调用 describe 取得同样信息�
 8. 错误 Key、权限不足、无效过滤条件和网络失败有明确分类，不自动改查其他环境。
 9. Agent 仅读取本次所需 reference，不加载全部工具 schema，不使用 MCP 调用。
 10. 同一发布包在 Windows、Linux、macOS 使用各自 Python 执行；本机 .venv 不随包分发。
-11. 文档查询延迟加载，无业务环境也可运行；搜索与 fetch 使用同一快照。
+11. 文档获取延迟加载，无业务环境也可联网读取；网页搜索定位页面，fetch 获取全文与章节。
 
 默认不新增单元测试。构建、依赖安装和运行验证在实施时按用户明确授权执行；验证优先覆盖以上可观察行为，不生成只复述实现的测试。
 
