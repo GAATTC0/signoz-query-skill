@@ -19,7 +19,7 @@ description: 通过本地 Python CLI 查询 SigNoz 日志、Trace、字段、服
 
 所有业务查询只读取当前 skill 的 config/config.json，路径相对于 skill 根目录解析，与工作目录无关；config list、config set 和 config check 也使用同一文件。每个安装副本独立保存配置，先用 config list 读取摘要，不全文读取带 Key 的文件。
 
-随包的 example 环境是假配置，不能用于查询。首次使用时向用户索取实际环境名称、URL 和 API Key，通过 config set 写入 config/config.json；也可由用户直接将文件里的 example 环境替换成真实环境。更新保留该文件；旧版根目录 config.json 由安装更新工具迁移到新路径，查询脚本不回退读取旧路径。
+随包的 example 环境是假配置，不能用于查询。首次使用时向用户索取实际环境名称、URL 和 API Key，通过 config set 写入 config/config.json；也可由用户直接将文件里的 example 环境替换成真实环境。如果当前只有示例环境，写入用户提供的真实环境时同时删除示例配置；直接编辑文件时也遵循此规则。更新保留该文件；旧版根目录 config.json 由安装更新工具迁移到新路径，查询脚本不回退读取旧路径。
 
 - 用户明确指定环境：调用时显式传 --env；缺少配置只询问该环境缺失的环境名、URL、API Key。
 - 同一次调查已确认环境：继续使用该环境，不跨新任务默认沿用。

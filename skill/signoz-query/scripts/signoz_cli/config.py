@@ -82,12 +82,15 @@ class ConfigStore:
             raise CliError("INVALID_ARGUMENT", "apiKey 需要非空字符串")
 
     def update(self, name, patch):
+        """按名称合并并原子保存环境；仅有示例时，真实连接写入会一并移除示例。"""
         if not name or not isinstance(patch, dict) or not patch or set(patch) - {"url", "apiKey"}:
             raise CliError("INVALID_ARGUMENT", "配置输入只能包含 url、apiKey，且需要环境名称")
         data = self.read()
         entry = {**data["environments"].get(name, {}), **patch}
         self.validate(entry)
         entry["url"] = entry["url"].rstrip("/")
+        if data["environments"] == self.example()["environments"] and self.summary(name, entry)["complete"]:
+            data["environments"].clear()
         data["environments"][name] = entry
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = None
