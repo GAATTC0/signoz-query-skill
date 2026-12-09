@@ -1,5 +1,7 @@
 <div align="center">
 
+![SigNoz Query Skill 封面：面向 Agent 的 SigNoz MCP 替代方案，轻松安装、跨平台、直接查询](docs/images/cover.png)
+
 # SigNoz Query Skill
 
 **面向 Agent 的 SigNoz MCP 替代品，让日志与 Trace 排障更容易接入。**
@@ -21,10 +23,6 @@
 SigNoz Query Skill 是面向日志与调用链排障的 **SigNoz MCP 替代方案**。它将查询能力封装为本地 Skill，由 Agent 通过 Python CLI 直接访问 SigNoz HTTP API。
 
 安装后，Agent 负责选择环境、发现字段、构造查询、关联日志与 Trace，并根据结果整理证据和结论。使用者只需要提供 SigNoz 连接信息、描述要调查的问题，具体命令和查询语法由 Agent 按需读取。
-
-```text
-使用者描述问题 → Agent 加载 Skill → Python CLI 查询 SigNoz → Agent 分析结果
-```
 
 ## 核心优势
 
@@ -73,6 +71,12 @@ Skill 使用进程内 Python HTTP 客户端，无需 MCP SDK、Go 运行时或�
 3. 在 Skill 目录内创建 `.venv`，安装包内 `requirements.lock` 的依赖。
 4. 在 `config/config.json` 填写实际环境信息，让 Agent 检查连接。
 5. 按目标 Agent 的方式重新加载 Skill。
+
+## 架构设计
+
+![SigNoz Query Skill 架构：Agent 按需读取 Skill 指引，通过 Python CLI 和独立配置查询 SigNoz API，并联网获取官方文档](docs/images/architecture.png)
+
+Agent 按需读取指引并调用本地 Python CLI；查询脚本读取安装副本的配置，直接访问 SigNoz API，官方文档走独立的联网获取路径。
 
 ## 环境配置
 
