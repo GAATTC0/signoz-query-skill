@@ -58,15 +58,15 @@ Skill 使用进程内 Python HTTP 客户端，无需 MCP SDK、Go 运行时或�
 
 ### 由 Agent 完成安装
 
-将仓库地址和 Skill 路径交给你的 Agent，并授权其准备本地运行环境：
+将最新 Release 地址交给你的 Agent，并授权其下载安装包、准备本地运行环境：
 
-> 请从 https://github.com/GAATTC0/signoz-query-skill 安装 skill/signoz-query 到你的 Skills 目录，并在安装目录创建 Python 虚拟环境、安装 requirements.lock，最后检查运行环境。
+> 请从 https://github.com/GAATTC0/signoz-query-skill/releases/latest 下载最新的 Skill 安装包（signoz-query-版本号.zip），将解压后的 signoz-query 目录安装到你的 Skills 目录，并在安装目录创建 Python 虚拟环境、安装 requirements.lock，最后检查运行环境。
 
 安装目录应保留 `signoz-query/` 这一层。各 Agent 的 Skills 目录和加载方式以自身约定为准。
 
 ### 手动安装
 
-1. 下载仓库，取出 `skill/signoz-query/`，或解压生成的 Skill ZIP。
+1. 前往 [最新 Release](https://github.com/GAATTC0/signoz-query-skill/releases/latest)，从 Assets 下载最新的 Skill 安装包（signoz-query-版本号.zip）并解压。
 2. 将整个 `signoz-query/` 目录放入目标 Agent 的 Skills 目录。
 3. 在 Skill 目录内创建 `.venv`，安装包内 `requirements.lock` 的依赖。
 4. 在 `config/config.json` 填写实际环境信息，让 Agent 检查连接。
@@ -113,7 +113,7 @@ Skill 指引和查询脚本都使用这一文件，路径与当前工作目录�
 
 ## 更新与分发
 
-将仓库地址交给 Agent，即可更新本地安装。仓库提供 `tools/package_skill.py`，用于生成 `dist/signoz-query-<版本>.zip`，也可更新指定安装目录。
+将[最新 Release](https://github.com/GAATTC0/signoz-query-skill/releases/latest) 地址交给 Agent，下载最新安装包并更新本地安装。仓库提供 `tools/package_skill.py`，用于生成 `dist/signoz-query-<版本>.zip`，也可更新指定安装目录。
 
 发布包包含 Skill 入口、Python 源码、假配置、命令契约、参考说明、依赖锁文件和 LICENSE。更新保留配置与虚拟环境，并清理已退役资源；依赖变化后由 Agent 在安装副本中更新依赖。
 
