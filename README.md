@@ -1,3 +1,5 @@
+**中文** | [English](README.en.md)
+
 <div align="center">
 
 ![SigNoz Query Skill 封面：面向 Agent 的 SigNoz MCP 替代方案，轻松安装、跨平台、直接查询](docs/images/cover.png)
